@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Export Buyer Discovery &amp; Outreach Dashboard</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --primary: #0f3d5e;
+      --accent: #0284c7;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --ok: #16a34a;
+      --warn: #d97706;
+      --bad: #dc2626;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 18px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 20px; }
+    header p { margin: 2px 0 0; font-size: 13px; color: #cbd5e1; }
+    .container { max-width: 1200px; margin: 24px auto; padding: 0 20px; }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+    }
+    .kpi .label { font-size: 12px; color: var(--muted); text-transform: uppercase; font-weight: 600; }
+    .kpi .value { font-size: 26px; font-weight: 700; color: var(--primary); margin-top: 4px; }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .panel h2 { margin: 0 0 14px; font-size: 16px; color: var(--primary); }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    input, select, textarea {
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 9px 15px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary { background: #475569; }
+    button:hover { opacity: 0.92; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    th { background: #f1f5f9; color: var(--primary); font-weight: 600; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .b2b { background: #dbeafe; color: #1e40af; }
+    .ind { background: #fef3c7; color: #92400e; }
+    .valid { background: #dcfce7; color: #166534; }
+    .invalid { background: #fee2e2; color: #991b1b; }
+    .dup { background: #f1f5f9; color: #475569; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 820px) { .grid-2 { grid-template-columns: 1fr; } }
+    .log { font-size: 13px; color: var(--muted); max-height: 180px; overflow-y: auto; }
+    .log div { padding: 6px 0; border-bottom: 1px dashed var(--border); }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Export Buyer Discovery &amp; Outreach Dashboard</h1>
+      <p>Automated Lead Extraction, Validation, AI B2B Classification &amp; Gmail Outreach</p>
+    </div>
+    <div>
+      <button onclick="runDedupeAndValidate()">Validate &amp; Deduplicate</button>
+      <button class="secondary" onclick="classifyWithAI()">Run AI B2B Classifier</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="kpis">
+      <div class="kpi"><div class="label">Total Leads</div><div class="value" id="kpiTotal">0</div></div>
+      <div class="kpi"><div class="label">Valid Emails</div><div class="value" id="kpiValid">0</div></div>
+      <div class="kpi"><div class="label">B2B Buyers</div><div class="value" id="kpiB2B">0</div></div>
+      <div class="kpi"><div class="label">Emails Sent</div><div class="value" id="kpiSent">0</div></div>
+    </div>
+
+    <div class="panel">
+      <h2>1. Buyer Discovery &amp; Lead Database</h2>
+      <div class="controls">
+        <input id="searchBox" type="text" placeholder="Search company, city, or product..." oninput="renderTable()" style="flex:1; min-width:200px;" />
+        <select id="sourceFilter" onchange="renderTable()">
+          <option value="">All Sources</option>
+          <option value="Google Maps">Google Maps</option>
+          <option value="LinkedIn">LinkedIn</option>
+          <option value="ImportYeti">ImportYeti</option>
+          <option value="Thomasnet">Thomasnet</option>
+        </select>
+        <select id="typeFilter" onchange="renderTable()">
+          <option value="">All Classifications</option>
+          <option value="B2B Buyer">B2B Buyer</option>
+          <option value="Individual">Individual</option>
+        </select>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Select</th>
+              <th>Company / Showroom</th>
+              <th>Contact</th>
+              <th>Email</th>
+              <th>Phone</th>
+              <th>Location</th>
+              <th>Source</th>
+              <th>Email Status</th>
+              <th>AI Class</th>
+            </tr>
+          </thead>
+          <tbody id="leadBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <h2>2. Add / Extract New Lead</h2>
+        <div class="controls" style="flex-direction:column;">
+          <input id="newCompany" placeholder="Company / Showroom Name" />
+          <input id="newContact" placeholder="Buyer / Manager Name" />
+          <input id="newEmail" placeholder="Email ID" />
+          <input id="newPhone" placeholder="Phone Number" />
+          <input id="newLocation" placeholder="City, State, Country (e.g., Houston, TX, USA)" />
+          <select id="newSource">
+            <option value="Google Maps">Google Maps</option>
+            <option value="LinkedIn">LinkedIn</option>
+            <option value="ImportYeti">ImportYeti</option>
+            <option value="Thomasnet">Thomasnet</option>
+          </select>
+          <button onclick="addLead()">Add to Database</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>3. Gmail Outreach Composer (Spam-Safe)</h2>
+        <div class="controls" style="flex-direction:column;">
+          <input id="emailSubject" value="Wholesale Indian Singing Bowls &amp; Home Decor Catalog" />
+          <textarea id="emailBody" rows="4">Hello, we manufacture and export handcrafted singing bowls and home decor items from India. Please find our product presentation PDF attached for wholesale pricing and MOQ details.</textarea>
+          <label style="font-size:13px; color:var(--muted);">
+            <input type="checkbox" id="attachPdf" checked /> Attach Product_Presentation.pdf
+          </label>
+          <button onclick="sendOutreach()">Send Outreach to Selected Valid B2B Leads</button>
+        </div>
+        <h2 style="margin-top:18px;">Outreach &amp; Activity Log</h2>
+        <div class="log" id="activityLog"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const leads = [
+      { id: 1, company: "Houston Zen Decor Showroom", contact: "Sarah Jenkins", email: "buying@houstonzendecor.com", phone: "+1-713-555-0142", location: "Houston, TX, USA", source: "Google Maps", valid: "Valid", cls: "B2B Buyer", selected: true },
+      { id: 2, company: "Austin Sound & Wellness", contact: "Mark Rivera", email: "orders@austinsoundwellness.com", phone: "+1-512-555-0198", location: "Austin, TX, USA", source: "LinkedIn", valid: "Valid", cls: "B2B Buyer", selected: true },
+      { id: 3, company: "Dallas Home Imports LLC", contact: "Priya Patel", email: "imports@dallashomeimports.com", phone: "+1-214-555-0115", location: "Dallas, TX, USA", source: "ImportYeti", valid: "Valid", cls: "B2B Buyer", selected: false },
+      { id: 4, company: "Lighting & Decor Plus", contact: "Support Desk", email: "invalid-email-format", phone: "+1-713-555-0177", location: "Houston, TX, USA", source: "Google Maps", valid: "Invalid", cls: "B2B Buyer", selected: false },
+      { id: 5, company: "Houston Zen Decor Showroom", contact: "Sarah Jenkins", email: "buying@houstonzendecor.com", phone: "+1-713-555-0142", location: "Houston, TX, USA", source: "Thomasnet", valid: "Duplicate", cls: "B2B Buyer", selected: false },
+      { id: 6, company: "Alex Mercer", contact: "Alex Mercer", email: "alex.mercer92@gmail.com", phone: "+1-469-555-0183", location: "Plano, TX, USA", source: "LinkedIn", valid: "Valid", cls: "Individual", selected: false }
+    ];
+    let sentCount = 0;
+
+    function logMsg(msg) {
+      const el = document.getElementById("activityLog");
+      const time = new Date().toLocaleTimeString();
+      el.innerHTML = `<div><strong>[${time}]</strong> ${msg}</div>` + el.innerHTML;
+    }
+
+    function renderTable() {
+      const q = document.getElementById("searchBox").value.toLowerCase();
+      const src = document.getElementById("sourceFilter").value;
+      const typ = document.getElementById("typeFilter").value;
+      const tbody = document.getElementById("leadBody");
+      tbody.innerHTML = "";
+
+      const filtered = leads.filter(l => {
+        const matchQ = !q || l.company.toLowerCase().includes(q) || l.location.toLowerCase().includes(q) || l.contact.toLowerCase().includes(q);
+        const matchS = !src || l.source === src;
+        const matchT = !typ || l.cls === typ;
+        return matchQ && matchS && matchT;
+      });
+
+      filtered.forEach(l => {
+        const validBadge = l.valid === "Valid" ? "valid" : (l.valid === "Duplicate" ? "dup" : "invalid");
+        const clsBadge = l.cls === "B2B Buyer" ? "b2b" : "ind";
+        tbody.innerHTML += `
+          <tr>
+            <td><input type="checkbox" ${l.selected ? "checked" : ""} onchange="toggleSelect(${l.id})" /></td>
+            <td><strong>${l.company}</strong></td>
+            <td>${l.contact}</td>
+            <td>${l.email}</td>
+            <td>${l.phone}</td>
+            <td>${l.location}</td>
+            <td>${l.source}</td>
+            <td><span class="badge ${validBadge}">${l.valid}</span></td>
+            <td><span class="badge ${clsBadge}">${l.cls}</span></td>
+          </tr>`;
+      });
+
+      document.getElementById("kpiTotal").textContent = leads.length;
+      document.getElementById("kpiValid").textContent = leads.filter(l => l.valid === "Valid").length;
+      document.getElementById("kpiB2B").textContent = leads.filter(l => l.cls === "B2B Buyer" && l.valid === "Valid").length;
+      document.getElementById("kpiSent").textContent = sentCount;
+    }
+
+    function toggleSelect(id) {
+      const item = leads.find(l => l.id === id);
+      if (item) item.selected = !item.selected;
+    }
+
+    function runDedupeAndValidate() {
+      const seen = new Set();
+      const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      leads.forEach(l => {
+        if (!re.test(l.email)) {
+          l.valid = "Invalid";
+          l.selected = false;
+        } else if (seen.has(l.email.toLowerCase())) {
+          l.valid = "Duplicate";
+          l.selected = false;
+        } else {
+          l.valid = "Valid";
+          seen.add(l.email.toLowerCase());
+        }
+      });
+      logMsg("Validation &amp; deduplication completed.");
+      renderTable();
+    }
+
+    function classifyWithAI() {
+      const freeDomains = ["gmail.com", "yahoo.com", "hotmail.com", "outlook.com"];
+      leads.forEach(l => {
+        const domain = (l.email.split("@")[1] || "").toLowerCase();
+        l.cls = freeDomains.includes(domain) || !domain ? "Individual" : "B2B Buyer";
+      });
+      logMsg("AI buyer classification updated (B2B vs Individual).");
+      renderTable();
+    }
+
+    function addLead() {
+      const company = document.getElementById("newCompany").value.trim();
+      const contact = document.getElementById("newContact").value.trim();
+      const email = document.getElementById("newEmail").value.trim();
+      const phone = document.getElementById("newPhone").value.trim();
+      const location = document.getElementById("newLocation").value.trim();
+      const source = document.getElementById("newSource").value;
+      if (!company || !email) return alert("Please enter at least Company Name and Email.");
+      leads.push({ id: Date.now(), company, contact: contact || "Buyer", email, phone: phone || "N/A", location: location || "USA", source, valid: "Valid", cls: "B2B Buyer", selected: true });
+      runDedupeAndValidate();
+      classifyWithAI();
+      logMsg(`Added new lead: ${company}`);
+    }
+
+    function sendOutreach() {
+      const targets = leads.filter(l => l.selected && l.valid === "Valid" && l.cls === "B2B Buyer");
+      if (!targets.length) return alert("Select at least one Valid B2B Buyer.");
+      const pdfNote = document.getElementById("attachPdf").checked ? " (with Product_Presentation.pdf)" : "";
+      targets.forEach(t => {
+        sentCount++;
+        logMsg(`Sent outreach email to ${t.company} &lt;${t.email}&gt;${pdfNote}`);
+      });
+      renderTable();
+    }
+
+    renderTable();
+    logMsg("Dashboard initialized with sample US Home Decor &amp; Singing Bowl leads.");
+  </script>
+</body>
+</html>
